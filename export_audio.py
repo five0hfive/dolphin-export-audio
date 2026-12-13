@@ -20,9 +20,29 @@ def streams(path):
     return json.loads(r.stdout)["streams"]
 
 
+def output_name(parent, stem, suffix):
+    """Fit the full name in this filesystem's byte limit."""
+    try:
+        limit = os.pathconf(parent, "PC_NAME_MAX")
+    except (OSError, ValueError):
+        limit = 255
+    if limit <= 0:
+        limit = 255
+    available = limit - len(os.fsencode(suffix))
+    if available < 1:
+        raise OSError("The destination filename limit is too small.")
+    # Truncate at a Python character boundary, including UTF-8/surrogateescape.
+    while stem and len(os.fsencode(stem)) > available:
+        stem = stem[:-1]
+    if not stem or stem + suffix in (".", ".."):
+        stem = "file"[:available]
+    return stem + suffix
+
+
 def publish(candidate,source):
     for i in range(1,1000):
-        name=source.stem[:190]+" - Audio"+(f" ({i})" if i>1 else "")+".m4a"
+        suffix = " - Audio" + (f" ({i})" if i > 1 else "") + ".m4a"
+        name = output_name(source.parent, source.stem[:190], suffix)
         out=source.parent/name
         try:
             os.link(candidate,out)
