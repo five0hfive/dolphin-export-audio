@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-FORMATS="mov,matroska,webm,avi,mpeg,mpegts,flv,ogg,asf,rm"
+FORMATS="mov,matroska,webm,avi,mpeg,mpegts,flv,ogg,asf,rm,dv,mxf,gxf,nut,wtv"
 
 
 def streams(path):
@@ -71,7 +71,10 @@ def export(source):
     source=Path(os.path.abspath(source))
     if not stat.S_ISREG(source.stat().st_mode):
         raise ValueError("Select one local video file.")
-    media=streams(source)
+    try:
+        media=streams(source)
+    except (subprocess.CalledProcessError, ValueError, KeyError) as err:
+        raise ValueError("This video could not be read as a supported local video.") from err
     if not any(s["codec_type"]=="video" and not s.get("disposition",{}).get("attached_pic") for s in media):
         raise ValueError("Select a video file.")
     audio=next((t for t in media if t["codec_type"]=="audio"),None)
@@ -87,7 +90,10 @@ def export(source):
             r=subprocess.run(base+fmt+["-y","-movflags","+faststart",str(result)],
                              capture_output=True,timeout=3600)
             if r.returncode==0 and result.is_file() and result.stat().st_size>0:
-                verified=streams(result)
+                try:
+                    verified=streams(result)
+                except (subprocess.CalledProcessError, ValueError, KeyError):
+                    continue
                 if len(verified)==1 and verified[0].get("codec_type")=="audio" and verified[0].get("codec_name")=="aac":
                     return publish(result,source)
         raise ValueError("Couldn’t make a playable audio copy.")

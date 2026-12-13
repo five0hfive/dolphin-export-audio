@@ -5,7 +5,7 @@ Adds **Export audio** to the right-click menu for one local video. It saves the 
 ## Requirements
 
 - Dolphin with KDE Frameworks 5.85 or newer (including KDE Frameworks 6).
-- Python 3, FFmpeg and ffprobe with AAC support, and the standard Linux `nice` command.
+- Python 3.8 or newer, FFmpeg and ffprobe with AAC support, and the standard Linux `nice` command.
 - Optional: `notify-send` and an active desktop notification service for success/error messages.
 
 ## Install
